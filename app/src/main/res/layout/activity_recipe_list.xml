@@ -6,6 +6,7 @@
     android:layout_height="match_parent"
     android:background="@android:color/white">
 
+    <!-- 재료 칩 그룹 -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="0dp"
@@ -13,11 +14,11 @@
         android:background="?attr/colorSurface"
         android:elevation="4dp"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:title="추천 레시피" />
 
-    <!-- 재료 칩 그룹 -->
     <HorizontalScrollView
         android:id="@+id/scroll_chips"
         android:layout_width="0dp"
