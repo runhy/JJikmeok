@@ -18,7 +18,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:subtitle="4개 재료 선택됨"
+        app:subtitle="0개 재료 선택됨"
         app:title="인식된 재료" />
 
     <!-- 2. 하단 레시피 찾기 버튼 (화면 최하단에 고정) -->
@@ -29,7 +29,7 @@
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="16dp"
-        android:text="레시피 찾기 (4개 재료)"
+        android:text="레시피 찾기 (0개 재료)"
         android:textColor="@android:color/white"
         android:textSize="16sp"
         android:textStyle="bold"
@@ -98,7 +98,7 @@
                 app:layout_constraintBaseline_toBaselineOf="@id/tv_list_title"
                 app:layout_constraintEnd_toEndOf="parent" />
 
-            <!-- 3-4. 재료 목록 -->
+            <!-- 3-4. 재료 목록 (동적 생성) -->
             <LinearLayout
                 android:id="@+id/ll_ingredient_list"
                 android:layout_width="0dp"
@@ -109,241 +109,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tv_list_title">
 
-                <!-- 재료 항목 1: 토마토 -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:cardCornerRadius="16dp"
-                    app:strokeColor="#E0E0E0"
-                    app:strokeWidth="1dp">
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:padding="16dp">
-
-                        <ImageView
-                            android:id="@+id/iv_check_tomato"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:src="@android:drawable/checkbox_on_background"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:tint="?attr/colorPrimary" />
-
-                        <TextView
-                            android:id="@+id/tv_name_tomato"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:text="토마토"
-                            android:textColor="#1C1C1E"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            app:layout_constraintStart_toEndOf="@id/iv_check_tomato"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <TextView
-                            android:id="@+id/tv_accuracy_tomato"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="정확도 95%"
-                            android:textColor="#8A8A8E"
-                            android:textSize="14sp"
-                            app:layout_constraintStart_toStartOf="@id/tv_name_tomato"
-                            app:layout_constraintTop_toBottomOf="@id/tv_name_tomato" />
-
-                        <ImageView
-                            android:id="@+id/iv_delete_tomato"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:src="@android:drawable/ic_menu_delete"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:tint="#B0B0B0" />
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 재료 항목 2: 양파 -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:cardCornerRadius="16dp"
-                    app:strokeColor="#E0E0E0"
-                    app:strokeWidth="1dp">
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:padding="16dp">
-
-                        <ImageView
-                            android:id="@+id/iv_check_onion"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:src="@android:drawable/checkbox_on_background"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:tint="?attr/colorPrimary" />
-
-                        <TextView
-                            android:id="@+id/tv_name_onion"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:text="양파"
-                            android:textColor="#1C1C1E"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            app:layout_constraintStart_toEndOf="@id/iv_check_onion"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <TextView
-                            android:id="@+id/tv_accuracy_onion"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="정확도 88%"
-                            android:textColor="#8A8A8E"
-                            android:textSize="14sp"
-                            app:layout_constraintStart_toStartOf="@id/tv_name_onion"
-                            app:layout_constraintTop_toBottomOf="@id/tv_name_onion" />
-
-                        <ImageView
-                            android:id="@+id/iv_delete_onion"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:src="@android:drawable/ic_menu_delete"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:tint="#B0B0B0" />
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 재료 항목 3: 마늘 -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:cardCornerRadius="16dp"
-                    app:strokeColor="#E0E0E0"
-                    app:strokeWidth="1dp">
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:padding="16dp">
-
-                        <ImageView
-                            android:id="@+id/iv_check_garlic"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:src="@android:drawable/checkbox_on_background"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:tint="?attr/colorPrimary" />
-
-                        <TextView
-                            android:id="@+id/tv_name_garlic"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:text="마늘"
-                            android:textColor="#1C1C1E"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            app:layout_constraintStart_toEndOf="@id/iv_check_garlic"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <TextView
-                            android:id="@+id/tv_accuracy_garlic"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="정확도 82%"
-                            android:textColor="#8A8A8E"
-                            android:textSize="14sp"
-                            app:layout_constraintStart_toStartOf="@id/tv_name_garlic"
-                            app:layout_constraintTop_toBottomOf="@id/tv_name_garlic" />
-
-                        <ImageView
-                            android:id="@+id/iv_delete_garlic"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:src="@android:drawable/ic_menu_delete"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:tint="#B0B0B0" />
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 재료 항목 4: 달걀 -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:cardCornerRadius="16dp"
-                    app:strokeColor="#E0E0E0"
-                    app:strokeWidth="1dp">
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:padding="16dp">
-
-                        <ImageView
-                            android:id="@+id/iv_check_egg"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:src="@android:drawable/checkbox_on_background"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:tint="?attr/colorPrimary" />
-
-                        <TextView
-                            android:id="@+id/tv_name_egg"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:text="달걀"
-                            android:textColor="#1C1C1E"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            app:layout_constraintStart_toEndOf="@id/iv_check_egg"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <TextView
-                            android:id="@+id/tv_accuracy_egg"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="정확도 79%"
-                            android:textColor="#8A8A8E"
-                            android:textSize="14sp"
-                            app:layout_constraintStart_toStartOf="@id/tv_name_egg"
-                            app:layout_constraintTop_toBottomOf="@id/tv_name_egg" />
-
-                        <ImageView
-                            android:id="@+id/iv_delete_egg"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:src="@android:drawable/ic_menu_delete"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:tint="#B0B0B0" />
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
+                <!-- 카드들이 Java 코드에서 동적으로 추가됨 -->
 
             </LinearLayout>
 

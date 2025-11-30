@@ -20,7 +20,7 @@ public class TranslationUtil {
         map.put("cucumber", "오이");
         map.put("daikon", "무");
         map.put("eggplant", "가지");
-        map.put("enoki", "팽이버섯");
+        map.put("enoki", "버섯");
         map.put("freshbananas", "바나나");    // 특이한 이름 반영
         map.put("garlic", "마늘");
         map.put("large green onion", "대파");

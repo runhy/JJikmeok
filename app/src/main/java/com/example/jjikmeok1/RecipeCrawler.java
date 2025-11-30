@@ -12,6 +12,8 @@ import org.jsoup.select.Elements;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -19,13 +21,23 @@ import java.util.concurrent.Executors;
 /**
  * 만개의 레시피 크롤링 클래스
  * 식재료 기반으로 레시피를 검색하고 파싱
+ * 정렬 옵션: 추천순, 조회수순
  */
-
-
 public class RecipeCrawler {
     private static final String TAG = "RecipeCrawler";
     private static final String BASE_URL = "https://www.10000recipe.com";
     private static final String SEARCH_URL = BASE_URL + "/recipe/list.html";
+
+    // 정렬 옵션 상수
+    public static final int SORT_RECOMMENDED = 0;  // 추천순 (기본)
+    public static final int SORT_ACCURACY = 1;     // 정확순
+
+    // 추가 정렬 (조회수순 On/Off)
+    private boolean sortByViewCount = false;
+
+    public void setSortByViewCount(boolean enabled) {
+        this.sortByViewCount = enabled;
+    }
 
     private ExecutorService executor;
     private Handler mainHandler;
@@ -52,17 +64,16 @@ public class RecipeCrawler {
     }
 
     /**
-     * 여러 재료로 레시피 검색
-     * @param ingredients 재료 리스트 (예: ["토마토", "양파"])
+     * 여러 재료로 레시피 검색 (정렬 옵션 포함)
+     * @param ingredients 재료 리스트
+     * @param sortOption 정렬 옵션 (SORT_RECOMMENDED 또는 SORT_VIEW_COUNT)
      * @param callback 결과 콜백
      */
-    public void searchByIngredients(List<String> ingredients, RecipeSearchCallback callback) {
+    public void searchByIngredients(List<String> ingredients, int sortOption, RecipeSearchCallback callback) {
         executor.execute(() -> {
             try {
-                // 재료들을 공백으로 연결하여 검색어 생성
                 String query = String.join(" ", ingredients);
-                List<Recipe> recipes = performSearch(query);
-
+                List<Recipe> recipes = performSearch(query, sortOption);
                 mainHandler.post(() -> callback.onSuccess(recipes));
             } catch (Exception e) {
                 Log.e(TAG, "검색 중 오류: " + e.getMessage());
@@ -72,45 +83,59 @@ public class RecipeCrawler {
     }
 
     /**
-     * 단일 검색어로 레시피 검색
-     * @param query 검색어
-     * @param callback 결과 콜백
+     * 여러 재료로 레시피 검색 (기본: 추천순)
      */
-    public void search(String query, RecipeSearchCallback callback) {
+    public void searchByIngredients(List<String> ingredients, RecipeSearchCallback callback) {
+        searchByIngredients(ingredients, SORT_RECOMMENDED, callback);
+    }
+
+    /**
+     * 단일 검색어로 레시피 검색 (정렬 옵션 포함)
+     */
+    public void search(String query, int sortOption, RecipeSearchCallback callback) {
         executor.execute(() -> {
             try {
-                List<Recipe> recipes = performSearch(query);
+                List<Recipe> recipes = performSearch(query, sortOption);
                 mainHandler.post(() -> callback.onSuccess(recipes));
             } catch (Exception e) {
                 Log.e(TAG, "검색 중 오류: " + e.getMessage());
                 mainHandler.post(() -> callback.onError(e.getMessage()));
             }
         });
+    }
+
+    /**
+     * 단일 검색어로 레시피 검색 (기본: 추천순)
+     */
+    public void search(String query, RecipeSearchCallback callback) {
+        search(query, SORT_RECOMMENDED, callback);
     }
 
     /**
      * 실제 검색 수행 (백그라운드 스레드에서 실행)
      */
-    private List<Recipe> performSearch(String query) throws IOException {
+    private List<Recipe> performSearch(String query, int sortOption) throws IOException {
         List<Recipe> recipes = new ArrayList<>();
 
-        // URL 인코딩
         String encodedQuery = URLEncoder.encode(query, "UTF-8");
-        String searchUrl = SEARCH_URL + "?q=" + encodedQuery;
 
+        // 정렬 파라미터 추가
+        String sortParam = "";
+        if (sortOption == SORT_ACCURACY) {
+            sortParam = "&order=accuracy";  // 정확순
+        }
+        // 추천순, 조회수순은 기본값 사용 (조회수순은 앱에서 정렬)
+
+        String searchUrl = SEARCH_URL + "?q=" + encodedQuery + sortParam;
         Log.d(TAG, "검색 URL: " + searchUrl);
 
-        // Jsoup으로 HTML 파싱
         Document doc = Jsoup.connect(searchUrl)
                 .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
                 .timeout(10000)
                 .get();
 
-        // 레시피 목록 추출 (만개의 레시피 HTML 구조에 맞게 수정 필요)
-        // 일반적인 구조: ul.common_sp_list_ul > li
         Elements recipeElements = doc.select("ul.common_sp_list_ul li.common_sp_list_li");
 
-        // 만약 위 셀렉터가 안 되면 다른 구조 시도
         if (recipeElements.isEmpty()) {
             recipeElements = doc.select("div.common_sp_list_wrap li");
         }
@@ -132,7 +157,60 @@ public class RecipeCrawler {
             }
         }
 
+        // 조회수순 정렬 (앱 내 정렬) - 토글 On일 때만
+        if (sortByViewCount) {
+            Collections.sort(recipes, new Comparator<Recipe>() {
+                @Override
+                public int compare(Recipe r1, Recipe r2) {
+                    int view1 = parseViewCount(r1.getViewCount());
+                    int view2 = parseViewCount(r2.getViewCount());
+                    return view2 - view1;  // 내림차순
+                }
+            });
+        }
+
         return recipes;
+    }
+
+    /**
+     * 조회수 문자열을 숫자로 변환
+     * 예: "(69) 조회수 18.9만" -> 189000, "조회수 5,432" -> 5432
+     */
+    private int parseViewCount(String viewCountStr) {
+        if (viewCountStr == null || viewCountStr.isEmpty()) {
+            return 0;
+        }
+
+        try {
+            String numStr = viewCountStr;
+
+            // "조회수" 뒤의 숫자만 추출
+            if (numStr.contains("조회수")) {
+                int idx = numStr.indexOf("조회수");
+                numStr = numStr.substring(idx + 3).trim();
+            }
+
+            // 쉼표 제거
+            numStr = numStr.replace(",", "");
+
+            // "만" 처리
+            if (numStr.contains("만")) {
+                numStr = numStr.replace("만", "").trim();
+                double num = Double.parseDouble(numStr);
+                return (int) (num * 10000);
+            }
+
+            // "천" 처리
+            if (numStr.contains("천")) {
+                numStr = numStr.replace("천", "").trim();
+                double num = Double.parseDouble(numStr);
+                return (int) (num * 1000);
+            }
+
+            return Integer.parseInt(numStr);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /**
@@ -149,8 +227,6 @@ public class RecipeCrawler {
                 href = BASE_URL + href;
             }
             recipe.setUrl(href);
-
-            // URL에서 레시피 ID 추출
             String recipeId = extractRecipeId(href);
             recipe.setId(recipeId);
         }
@@ -160,7 +236,7 @@ public class RecipeCrawler {
         if (imgElement != null) {
             String imgUrl = imgElement.attr("src");
             if (imgUrl.isEmpty()) {
-                imgUrl = imgElement.attr("data-src"); // lazy loading 대응
+                imgUrl = imgElement.attr("data-src");
             }
             recipe.setImageUrl(imgUrl);
         }
@@ -192,7 +268,6 @@ public class RecipeCrawler {
             recipe.setViewCount(viewElement.text().trim());
         }
 
-        // 제목이 없으면 null 반환
         if (recipe.getTitle() == null || recipe.getTitle().isEmpty()) {
             return null;
         }
@@ -204,7 +279,6 @@ public class RecipeCrawler {
      * URL에서 레시피 ID 추출
      */
     private String extractRecipeId(String url) {
-        // URL 형식: /recipe/6889019 또는 https://www.10000recipe.com/recipe/6889019
         String[] parts = url.split("/");
         for (int i = parts.length - 1; i >= 0; i--) {
             if (parts[i].matches("\\d+")) {
@@ -216,8 +290,6 @@ public class RecipeCrawler {
 
     /**
      * 레시피 상세 정보 가져오기
-     * @param recipeId 레시피 ID
-     * @param callback 결과 콜백
      */
     public void getRecipeDetail(String recipeId, RecipeDetailCallback callback) {
         executor.execute(() -> {
@@ -246,25 +318,21 @@ public class RecipeCrawler {
         detail.setId(recipeId);
         detail.setUrl(detailUrl);
 
-        // 제목
         Element titleElement = doc.selectFirst(".view2_summary h3");
         if (titleElement != null) {
             detail.setTitle(titleElement.text().trim());
         }
 
-        // 대표 이미지
         Element mainImg = doc.selectFirst(".centeredcrop img");
         if (mainImg != null) {
             detail.setMainImageUrl(mainImg.attr("src"));
         }
 
-        // 소개글
         Element introElement = doc.selectFirst(".view2_summary_in");
         if (introElement != null) {
             detail.setIntro(introElement.text().trim());
         }
 
-        // 인분, 조리시간, 난이도
         Elements infoElements = doc.select(".view2_summary_info span");
         for (Element info : infoElements) {
             String text = info.text();
@@ -278,7 +346,6 @@ public class RecipeCrawler {
             }
         }
 
-        // 재료 목록
         List<String> ingredients = new ArrayList<>();
         Elements ingredientElements = doc.select(".ready_ingre3 ul li");
         for (Element ing : ingredientElements) {
@@ -289,7 +356,6 @@ public class RecipeCrawler {
         }
         detail.setIngredients(ingredients);
 
-        // 조리 순서
         List<RecipeStep> steps = new ArrayList<>();
         Elements stepElements = doc.select(".view_step_cont");
         Elements stepImgElements = doc.select(".view_step_img img");
@@ -321,9 +387,6 @@ public class RecipeCrawler {
 
     // ==================== 데이터 클래스 ====================
 
-    /**
-     * 레시피 검색 결과 (목록용)
-     */
     public static class Recipe {
         private String id;
         private String title;
@@ -359,9 +422,6 @@ public class RecipeCrawler {
         }
     }
 
-    /**
-     * 레시피 상세 정보
-     */
     public static class RecipeDetail {
         private String id;
         private String url;
@@ -405,9 +465,6 @@ public class RecipeCrawler {
         public void setSteps(List<RecipeStep> steps) { this.steps = steps; }
     }
 
-    /**
-     * 조리 순서 단계
-     */
     public static class RecipeStep {
         private int stepNumber;
         private String description;

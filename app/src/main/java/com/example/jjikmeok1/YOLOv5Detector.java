@@ -26,7 +26,7 @@ public class YOLOv5Detector {
 
     // 모델 설정
     private static final int INPUT_SIZE = 640;
-    private static final float CONFIDENCE_THRESHOLD = 0.1f;
+    private static final float CONFIDENCE_THRESHOLD = 0.3f;
     private static final float IOU_THRESHOLD = 0.45f;
 
     private Interpreter tflite;

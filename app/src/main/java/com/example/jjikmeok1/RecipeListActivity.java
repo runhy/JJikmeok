@@ -28,6 +28,10 @@ public class RecipeListActivity extends AppCompatActivity {
 
     private MaterialToolbar toolbar;
     private ChipGroup chipGroupIngredients;
+    private ChipGroup chipGroupSort;
+    private Chip chipSortRecommended;
+    private Chip chipSortAccuracy;
+    private Chip chipSortViewCount;  // 조회수순 토글
     private RecyclerView recyclerView;
     private ProgressBar progressBar;
     private TextView tvResultCount;
@@ -36,7 +40,8 @@ public class RecipeListActivity extends AppCompatActivity {
     private List<RecipeCrawler.Recipe> recipeList = new ArrayList<>();
     private ArrayList<String> ingredients;
 
-    private RecipeCrawler recipeCrawler; // 크롤러
+    private RecipeCrawler recipeCrawler;
+    private int currentSortOption = RecipeCrawler.SORT_RECOMMENDED;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,6 +50,10 @@ public class RecipeListActivity extends AppCompatActivity {
 
         toolbar = findViewById(R.id.toolbar);
         chipGroupIngredients = findViewById(R.id.chip_group_ingredients);
+        chipGroupSort = findViewById(R.id.chip_group_sort);
+        chipSortRecommended = findViewById(R.id.chip_sort_recommended);
+        chipSortAccuracy = findViewById(R.id.chip_sort_accuracy);
+        chipSortViewCount = findViewById(R.id.chip_sort_view_count);
         recyclerView = findViewById(R.id.recycler_view_recipes);
         progressBar = findViewById(R.id.progress_bar);
         tvResultCount = findViewById(R.id.tv_result_count);
@@ -52,7 +61,7 @@ public class RecipeListActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle("추천 결과");
+            getSupportActionBar().setTitle("추천 레시피");
         }
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
 
@@ -60,33 +69,84 @@ public class RecipeListActivity extends AppCompatActivity {
         adapter = new RecipeAdapter(recipeList);
         recyclerView.setAdapter(adapter);
 
-        // 크롤러 생성
         recipeCrawler = new RecipeCrawler();
 
         ingredients = getIntent().getStringArrayListExtra("ingredients");
 
+        // 정렬 옵션 클릭 리스너
+        setupSortChips();
+
         if (ingredients != null && !ingredients.isEmpty()) {
-            setupChips(ingredients);
-            // 크롤링 시작!
-            searchRecipes(ingredients);
+            setupIngredientChips(ingredients);
+            searchRecipes(ingredients, currentSortOption);
         } else {
             Toast.makeText(this, "재료가 없습니다.", Toast.LENGTH_SHORT).show();
             progressBar.setVisibility(View.GONE);
         }
     }
 
-    private void setupChips(ArrayList<String> ingredients) {
+    private boolean viewCountSortEnabled = false;
+
+    private void setupSortChips() {
+        // 추천순 클릭
+        chipSortRecommended.setOnClickListener(v -> {
+            if (currentSortOption != RecipeCrawler.SORT_RECOMMENDED) {
+                currentSortOption = RecipeCrawler.SORT_RECOMMENDED;
+                chipSortRecommended.setChecked(true);
+                chipSortAccuracy.setChecked(false);
+
+                if (ingredients != null && !ingredients.isEmpty()) {
+                    searchRecipes(ingredients, currentSortOption);
+                }
+            }
+        });
+
+        // 정확순 클릭
+        chipSortAccuracy.setOnClickListener(v -> {
+            if (currentSortOption != RecipeCrawler.SORT_ACCURACY) {
+                currentSortOption = RecipeCrawler.SORT_ACCURACY;
+                chipSortRecommended.setChecked(false);
+                chipSortAccuracy.setChecked(true);
+
+                if (ingredients != null && !ingredients.isEmpty()) {
+                    searchRecipes(ingredients, currentSortOption);
+                }
+            }
+        });
+
+        // 조회수순 토글 (추가 정렬)
+        chipSortViewCount.setOnClickListener(v -> {
+            viewCountSortEnabled = !viewCountSortEnabled;
+            chipSortViewCount.setChecked(viewCountSortEnabled);
+            recipeCrawler.setSortByViewCount(viewCountSortEnabled);
+
+            if (ingredients != null && !ingredients.isEmpty()) {
+                searchRecipes(ingredients, currentSortOption);
+            }
+        });
+
+        // 기본 선택
+        chipSortRecommended.setChecked(true);
+        chipSortViewCount.setChecked(false);
+    }
+
+    private void setupIngredientChips(ArrayList<String> ingredients) {
         chipGroupIngredients.removeAllViews();
         for (String ing : ingredients) {
             Chip chip = new Chip(this);
             chip.setText(ing);
+            chip.setChipBackgroundColorResource(R.color.chip_background);
+            chip.setTextColor(getResources().getColor(R.color.chip_text, null));
             chipGroupIngredients.addView(chip);
         }
     }
 
-    private void searchRecipes(List<String> ingredientList) {
-        // 팀원의 크롤러 사용
-        recipeCrawler.searchByIngredients(ingredientList, new RecipeCrawler.RecipeSearchCallback() {
+    private void searchRecipes(List<String> ingredientList, int sortOption) {
+        progressBar.setVisibility(View.VISIBLE);
+        recyclerView.setVisibility(View.GONE);
+        tvResultCount.setText("레시피를 찾는 중...");
+
+        recipeCrawler.searchByIngredients(ingredientList, sortOption, new RecipeCrawler.RecipeSearchCallback() {
             @Override
             public void onSuccess(List<RecipeCrawler.Recipe> recipes) {
                 progressBar.setVisibility(View.GONE);
@@ -97,7 +157,12 @@ public class RecipeListActivity extends AppCompatActivity {
                     adapter.notifyDataSetChanged();
 
                     recyclerView.setVisibility(View.VISIBLE);
-                    tvResultCount.setText("총 " + recipes.size() + "개의 레시피를 찾았습니다.");
+
+                    String sortText = (sortOption == RecipeCrawler.SORT_RECOMMENDED) ? "추천순" : "정확순";
+                    if (viewCountSortEnabled) {
+                        sortText += " + 조회수순";
+                    }
+                    tvResultCount.setText("총 " + recipes.size() + "개의 레시피 (" + sortText + ")");
                 } else {
                     tvResultCount.setText("검색 결과가 없습니다.");
                 }
@@ -111,7 +176,7 @@ public class RecipeListActivity extends AppCompatActivity {
         });
     }
 
-    // 어댑터 (크롤러 데이터 연결)
+    // 어댑터
     class RecipeAdapter extends RecyclerView.Adapter<RecipeAdapter.ViewHolder> {
         private List<RecipeCrawler.Recipe> mList;
 
@@ -140,7 +205,6 @@ public class RecipeListActivity extends AppCompatActivity {
                         .into(holder.ivImage);
             }
 
-            // 클릭 시 브라우저로 이동
             holder.itemView.setOnClickListener(v -> {
                 Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(recipe.getUrl()));
                 startActivity(browserIntent);
@@ -163,6 +227,14 @@ public class RecipeListActivity extends AppCompatActivity {
                 tvViewCount = itemView.findViewById(R.id.tv_recipe_view_count);
                 ivImage = itemView.findViewById(R.id.iv_recipe_image);
             }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (recipeCrawler != null) {
+            recipeCrawler.shutdown();
         }
     }
 }
