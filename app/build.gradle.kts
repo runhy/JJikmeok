@@ -56,6 +56,10 @@ dependencies {
     // ✅ RecyclerView
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
+    // [챗봇용] Retrofit 라이브러리
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+
     // 기존 dependencies
     implementation(libs.appcompat)
     implementation(libs.material)

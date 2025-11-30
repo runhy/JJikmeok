@@ -2,18 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-
-    <!-- 카메라 권한 -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
-
-    <!-- 저장소 권한 (Android 12 이하) -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="36" />
-
-    <!-- 미디어 이미지 권한 (Android 13 이상) -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="36" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -27,10 +19,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Jjikmeok1"
         android:usesCleartextTraffic="true"
-
         tools:targetApi="31">
 
-        <!-- image_analyze 액티비티 추가 -->
         <activity
             android:name=".image_analyze"
             android:exported="false"
@@ -41,7 +31,6 @@
                 android:value=".MainActivity" />
         </activity>
 
-        <!-- MainActivity -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -61,7 +50,16 @@
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value=".image_analyze" />
-        </activity>
+d        </activity> <activity
+        android:name=".ChatActivity"
+        android:exported="false"
+        android:label="AI 셰프봇"
+        android:parentActivityName=".MainActivity">
+        <meta-data
+            android:name="android.support.PARENT_ACTIVITY"
+            android:value=".MainActivity" />
+    </activity>
+
     </application>
 
 </manifest>
